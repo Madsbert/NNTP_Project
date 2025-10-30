@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NNTP_Project.View.PostScreen"
+        Title="NewsFeed - NNTP Project"
+        Width="800" Height="500"
+        WindowStartupLocation="CenterScreen">
+        
+        <ScrollViewer>
+        <StackPanel Margin="20" Spacing="15">
+            <!-- Title -->
+            <TextBlock Text="Post New Article" 
+                       FontSize="24" 
+                       FontWeight="Bold" 
+                       HorizontalAlignment="Center"/>
+            
+            <!-- Subject -->
+            <StackPanel Spacing="5">
+                <TextBlock Text="Subject:" FontWeight="Bold"/>
+                <TextBox x:Name="SubjectTextBox" 
+                         Height="30"
+                         Watermark="Enter article subject..."/>
+            </StackPanel>
+            
+            <!-- Author -->
+            <StackPanel Spacing="5">
+                <TextBlock Text="From:" FontWeight="Bold"/>
+                <TextBox x:Name="AuthorTextBox" 
+                         Height="30"
+                         Watermark="Enter your name/email..."/>
+            </StackPanel>
+            
+            <!-- Article Body -->
+            <StackPanel Spacing="5">
+                <TextBlock Text="Article Content:" FontWeight="Bold"/>
+                <TextBox x:Name="ContentTextBox" 
+                         Height="200"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         Watermark="Write your article content here..."/>
+            </StackPanel>
+            
+            <!-- Buttons -->
+            <StackPanel Orientation="Horizontal" 
+                        Spacing="10" 
+                        HorizontalAlignment="Center"
+                        Margin="0,10">
+                <Button x:Name="PostButton" 
+                        Content="Post Article" 
+                        Width="120"
+                        Click="PostButton_Click"/>
+                <Button x:Name="CancelButton" 
+                        Content="Cancel" 
+                        Width="120"
+                        Click="CancelButton_Click"/>
+            </StackPanel>
+            
+            <!-- Status Message -->
+            <TextBlock x:Name="StatusTextBlock" 
+                       Text="" 
+                       Foreground="Red"
+                       TextAlignment="Center"/>
+        </StackPanel>
+    </ScrollViewer>
+        
+</Window>
