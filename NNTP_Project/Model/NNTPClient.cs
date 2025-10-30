@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace NNTP_Project.Model;
 
@@ -25,13 +26,13 @@ public class NNTPClient
     /// <param name="username"></param>
     /// <param name="password"></param>
     /// <returns></returns>
-    public bool Connect(string host, int port, string username, string password)
+    public async Task<bool> ConnectAsync(string host, int port, string username, string password)
     {
         
         try
         {
             _client = new TcpClient();
-            _client.Connect(host, port);
+            await _client.ConnectAsync(host, port);
 
             var stream = _client.GetStream();
             _reader = new StreamReader(stream, Encoding.ASCII);
@@ -52,13 +53,13 @@ public class NNTPClient
                 return false;
             }
             
-            string userResponse = SendCommand("AUTHINFO USER " + username);
+            string userResponse = await SendCommandAsync("AUTHINFO USER " + username);
             Console.WriteLine("USER response: " + userResponse);
             
             if (userResponse != null && userResponse.StartsWith("381"))
             {
                 Console.WriteLine("Username accepted, sending password...");
-                string passResponse = SendCommand("AUTHINFO PASS " + password);
+                string passResponse = await SendCommandAsync("AUTHINFO PASS " + password);
                 Console.WriteLine("PASS response: " + passResponse);
 
                 if (passResponse != null && passResponse.StartsWith("281"))
@@ -95,23 +96,23 @@ public class NNTPClient
     /// </summary>
     /// <param name="command"></param>
     /// <returns></returns>
-    public string SendCommand(string command)
+    public async Task<string> SendCommandAsync(string command)
     {
-        _writer.WriteLine(command);
-        string response = _reader.ReadLine();
-        return response;
+        await _writer.WriteLineAsync(command);
+        return await _reader.ReadLineAsync();
+        
     }
     
     /// <summary>
     /// Method to read multiple lines
     /// </summary>
     /// <returns></returns>
-    public List<string> ReadMultiLineResponse()
+    public async Task<List<string>> ReadMultiLineResponse()
     {
         var lines = new List<string>();
         
         string line;
-        while ((line = _reader.ReadLine()) != null)
+        while ((line = await _reader.ReadLineAsync()) != null)
         {
             if (line == ".") // NNTP uses single dot to end multi-line responses
                 break;
@@ -132,9 +133,9 @@ public class NNTPClient
     /// </summary>
     /// <param name="articleLines"></param>
     /// <returns></returns>
-    public string PostArticle(List<string> articleLines)
+    public async Task<string> PostArticleAsync(List<string> articleLines)
     {
-        string response = SendCommand("POST");
+        string response = await SendCommandAsync("POST");
 
         if (response == null || !response.StartsWith("340"))
             return response ?? "No response from server";
@@ -146,15 +147,15 @@ public class NNTPClient
             // This prevents the server from interpreting article content as protocol commands
             // Example: ".test" becomes "..test" to be transmitted safely
             string safeLine = line.StartsWith(".") ? "." + line : line;
-            _writer.WriteLine(safeLine);
+            await _writer.WriteLineAsync(safeLine);
         }
 
         //end of article
-        _writer.WriteLine(".");
-        _writer.Flush();
+        await _writer.WriteLineAsync(".");
+        await _writer.FlushAsync();
 
         
-        string finalResponse = _reader.ReadLine();
+        string finalResponse = await _reader.ReadLineAsync();
         return finalResponse;
     }
 

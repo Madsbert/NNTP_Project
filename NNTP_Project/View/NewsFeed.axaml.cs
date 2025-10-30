@@ -1,10 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Newtonsoft.Json;
 using NNTP_Project.Model;
 
 namespace NNTP_Project.View;
@@ -14,39 +17,83 @@ namespace NNTP_Project.View;
 public partial class NewsFeed : Window
 {
     private NNTPClient _client;
-    
-    public NewsFeed(NNTPClient client)
+    private UserSettings _settings = new UserSettings();
+    private string settingsPath = Path.Combine(AppContext.BaseDirectory, "UserSettings.json");
+    public NewsFeed(NNTPClient client, UserSettings settings)
     {
         InitializeComponent();
         _client = client;
-        GetGroups();
+        // Run after UI is ready
+        this.Opened += async (_, _) => await GetGroupsAsync();
+        _settings = settings;
     }
+    
+    
 /// <summary>
 /// Method to get the groups and add them to the ui
-/// and make buttons to be able choose the group
+/// and make buttons to be able to choose the group
+/// and make buttons if you would like to choose favorit
 /// </summary>
-    private void GetGroups()
+    private async Task GetGroupsAsync()
     {
         try
         {
-            string response = _client.SendCommand("List");
-
+            string response = await _client.SendCommandAsync("LIST");
+            
             if (response != null && response.StartsWith("215"))
             {
-                List<string> groups = _client.ReadMultiLineResponse();
+                List<string> groups = await _client.ReadMultiLineResponse();
+                List<string> favoritGroups = LoadFavoriteGroups();
+                
+                GroupPanel.Children.Clear();
+                
                 foreach (string group in groups)
                 {
                     string groupName = group.Split(' ')[0];
-                    Button button = new Button()
+                    bool isFavorite = favoritGroups.Contains(groupName);
+                    
+                    StackPanel panel = new StackPanel()
+                    {
+                        Orientation = Orientation.Horizontal
+                    };
+                    
+                    //group button
+                    Button groupButton = new Button()
                     {
                         Content = groupName,
                         Margin = new Thickness(5),
                         Background = Brushes.Transparent,
                     };
                     
-                    button.Click += (s, e) => GetHeaders(groupName);
-                    GroupPanel.Children.Add(button);
+                    groupButton.Click += async (s, e) => await GetHeadersAsync(groupName);
+                    panel.Children.Add(groupButton);
+                    
+                    
+                    //favorite button
+                    Button favoriteBtn = new Button
+                    {
+                        Content = isFavorite ? "★" : "☆",
+                        Foreground = isFavorite ? Brushes.Gold : Brushes.Gray,
+                        Width = 30,
+                        Height = 30,
+                        Background = Brushes.Transparent,
+                    };
+
+                    favoriteBtn.Click += (s, e) =>
+                    {
+                        ToggleFavorite(groupName, favoriteBtn);
+                        favoriteBtn.Content = _settings.FavoriteGroups.Contains(groupName) ? "★" : "☆";
+                    };
+                    panel.Children.Add(favoriteBtn);
+                    
+                    
+                    //favorit up top
+                    if (isFavorite)
+                        GroupPanel.Children.Insert(0, panel);
+                    else
+                        GroupPanel.Children.Add(panel);
                 }
+                
             }
             else
             {
@@ -60,16 +107,31 @@ public partial class NewsFeed : Window
             GroupPanel.Children.Add(errorLabel);
         }
     }
-
-
 /// <summary>
+/// MEthod to write a group name directly
+/// </summary>
+/// <param name="sender"></param>
+/// <param name="e"></param>
+    private async void TypeBox_KeyUp(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        if (e.Key == Avalonia.Input.Key.Enter)
+        {
+            if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+            {
+                await GetHeadersAsync(SearchBox.Text);
+            }
+        }
+    }
+    
+
+    /// <summary>
 /// method to add the article headers to the ui. and add a postbutton if the user would like to post in the group
 /// and buttons to choose the articles the user wants to read
 /// </summary>
 /// <param name="group"></param>
-    private void GetHeaders(string group)
+    private async Task GetHeadersAsync(string group)
     {
-        string response = _client.SendCommand($"GROUP {group}");
+        string response = await _client.SendCommandAsync($"GROUP {group}");
         
         if (response != null && response.StartsWith("211"))
         {
@@ -81,7 +143,7 @@ public partial class NewsFeed : Window
             //if there are more than 50 articles only get the last 200
             int actualStart = Math.Max(startValueOfArticles, endValueOfArticles - 200);
 
-            string xoverCommand = _client.SendCommand($"XOVER {actualStart}-{endValueOfArticles}");
+            string xoverCommand = await _client.SendCommandAsync($"XOVER {actualStart}-{endValueOfArticles}");
 
             Button postBtn = new Button()
             {
@@ -95,7 +157,7 @@ public partial class NewsFeed : Window
 
             if (xoverCommand != null && xoverCommand.StartsWith("224"))
             {
-                List<string> headers = _client.ReadMultiLineResponse();
+                List<string> headers = await _client.ReadMultiLineResponse();
                 
                 Dictionary<string, int> latestArticles = new Dictionary<string, int>();
 
@@ -126,7 +188,7 @@ public partial class NewsFeed : Window
                             Margin = new Thickness(5),
                             Background = Brushes.Transparent
                         };
-                        button.Click += (s, e) => getArticle(articleNumber);
+                        button.Click += async (s, e) => await getArticleAsync(articleNumber);
                         HeaderPanel.Children.Add(button);
                 }
                     
@@ -150,12 +212,12 @@ public partial class NewsFeed : Window
 /// Method to get the article information
 /// </summary>
 /// <param name="articleNumber"></param>
-    private void getArticle(int articleNumber)
+    private async Task getArticleAsync(int articleNumber)
     {
-        string response = _client.SendCommand($"ARTICLE {articleNumber}");
+        string response = await _client.SendCommandAsync($"ARTICLE {articleNumber}");
         if (response != null && response.StartsWith("220"))
         {
-            List<string> articleLines = _client.ReadMultiLineResponse();
+            List<string> articleLines = await _client.ReadMultiLineResponse();
             
             ContentPanel.Children.Clear();
             foreach (string line in articleLines)
@@ -171,12 +233,67 @@ public partial class NewsFeed : Window
         }
     }
 
+/// <summary>
+/// shift window to post
+/// </summary>
+/// <param name="groupName"></param>
     private void PostArticle(string groupName)
     {
         var postScreenWindow = new PostScreen(_client, groupName);
         postScreenWindow.Show();
         
     }
+    /// <summary>
+    /// adds the group to a json to save favorite group
+    /// </summary>
+    /// <param name="groupName"></param>
+    /// <param name="favoriteBtn"></param>
+    private void ToggleFavorite(string groupName, Button favoriteBtn)
+    {
+        if (!_settings.FavoriteGroups.Contains(groupName))
+        {
+            _settings.FavoriteGroups.Add(groupName);
+            favoriteBtn.Content = "★";
+            favoriteBtn.Foreground = Brushes.Gold;
+        }
+        else
+        {
+            _settings.FavoriteGroups.Remove(groupName);
+            favoriteBtn.Content = "☆";
+            favoriteBtn.Foreground = Brushes.Gray;
+        }
+
+        File.WriteAllText(settingsPath, JsonConvert.SerializeObject(_settings, Formatting.Indented));
+    }
+    
+    
+    /// <summary>
+    /// load the favorite groups from the json file
+    /// </summary>
+    /// <returns></returns>
+    private List <string> LoadFavoriteGroups()
+    {
+        try
+        {
+            if (!File.Exists(settingsPath))
+                return new List<string>();
+
+            string json = File.ReadAllText(settingsPath);
+            var userSettings = JsonConvert.DeserializeObject<UserSettings>(json);
+
+            if (userSettings != null && userSettings.FavoriteGroups != null)
+                return userSettings.FavoriteGroups;
+
+            return new List<string>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error loading favorite groups: " + ex.Message);
+            return new List<string>();
+        }
+        
+    }
+
     
     
     

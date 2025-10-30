@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using Avalonia.Controls;
@@ -26,31 +27,24 @@ public partial class LoginScreen : Window
 /// </summary>
 /// <param name="sender"></param>
 /// <param name="e"></param>
-    private void LoginButton_Click(object sender, RoutedEventArgs e)
+    private async void LoginButton_Click(object sender, RoutedEventArgs e)
     {
         
         string hostName = HostNameTextBox.Text;
         bool success = int.TryParse(PortNumberBox.Text, out int portnumber);
         string username = UsernameTextBox.Text;
         string password = PasswordTextBox.Text;
-
-        // string hostName = "news.sunsite.dk";
-        // int portnumber = 119;
-        // string username = "madber02@easv365.dk";
-        // string password = "a9ba9b";
-        bool rememberMe = RememberMeChekBox.IsChecked??false;
         
-       bool loginSuccesful = _client.Connect(hostName, portnumber, username, password);
-
+        bool rememberMe = RememberMeCheckBox.IsChecked??false;
+        
+       bool loginSuccesful = await _client.ConnectAsync(hostName, portnumber, username, password);
+       UserSettings userSettings =  new UserSettings();
        if (rememberMe)
        {
-           var userSettings = new UserSettings
-           {
-               Hostname = hostName,
-               Port = portnumber,
-               Username = username,
-               Password = password,
-           };
+           userSettings.Password = password;
+           userSettings.Port = portnumber;
+           userSettings.Username = username;
+           userSettings.Hostname = hostName;
            
            string json = JsonConvert.SerializeObject(userSettings, Formatting.Indented);
            System.IO.File.WriteAllText(settingsPath, json);
@@ -59,20 +53,21 @@ public partial class LoginScreen : Window
        
        if (loginSuccesful)
        {
-           shiftScene();
+           shiftScene(userSettings);
        }
        else
        {
            Console.WriteLine("Login failed");
+           
        }
     }
 
 /// <summary>
 /// Method to shift to the newsfeed scene
 /// </summary>
-    private void shiftScene()
+    private void shiftScene(UserSettings userSettings)
     {
-        var newsfeedWindow = new NewsFeed(_client);
+        var newsfeedWindow = new NewsFeed(_client, userSettings);
         newsfeedWindow.Show();
         this.Close();
     }
@@ -81,7 +76,7 @@ public partial class LoginScreen : Window
     {
         try
         {
-            if (!File.Exists("UserSettings.Json"))
+            if (!File.Exists(settingsPath))
             {
                 return;
             }
@@ -105,9 +100,8 @@ public partial class LoginScreen : Window
         }
         
     }
-    
-    
-    
+
+   
     
     
 }

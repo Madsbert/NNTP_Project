@@ -46,7 +46,7 @@ public partial class PostScreen: Window
         string[] contentLines = ContentTextBox.Text.Split(new[] { "\r\n" }, StringSplitOptions.None);
         article.AddRange(contentLines);
 
-        string result = _client.PostArticle(article);
+        string result = await _client.PostArticleAsync(article);
 
         if (result != null && result.StartsWith("240"))
         {

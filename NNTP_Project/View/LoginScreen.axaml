@@ -10,7 +10,7 @@
         <TextBox Watermark="Portnumber" Name="PortNumberBox"/>
         <TextBox Watermark="Username" Name="UsernameTextBox"/>
         <TextBox Watermark="Password" Name="PasswordTextBox" PasswordChar="*"/>
-        <CheckBox Name="RememberMeChekBox" Content="Remember me" Margin="10"></CheckBox>
+        <CheckBox Name="RememberMeCheckBox" Content="Remember me" Margin="10"></CheckBox>
         <Button Content="Login" Click="LoginButton_Click" />
     </StackPanel>
 </Window>

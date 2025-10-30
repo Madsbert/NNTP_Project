@@ -12,44 +12,44 @@ public class UnitTest1
     string password = "a9ba9b";
 
     [Fact]
-    public void TestGetConnection()
+    public async void TestGetConnection()
     {
         //Arrenge
        bool expected = true;
 
         //Act
-        bool actual = _client.Connect(hostName, portnumber, username, password);
+        bool actual = await _client.ConnectAsync(hostName, portnumber, username, password);
         //Assert
         Assert.Equal(expected, actual);
     }
 
     [Fact]
-    public void TestSendCommand()
+    public async void TestSendCommand()
     {
         //arrenge
-        _client.Connect(hostName, portnumber, username, password);
+        bool connected = await _client.ConnectAsync(hostName, portnumber, username, password);
         string expectedStart = "215";
         
         //act
-        string actual = _client.SendCommand("List");
+        string actual = await _client.SendCommandAsync("List");
         
         Assert.StartsWith(expectedStart, actual);
     }
 
     [Fact]
-    public void TestReadMulipleLines()
+    public async void TestReadMulipleLines()
     {
         //Arrenge
-        _client.Connect(hostName, portnumber, username, password);
+        bool connected = await _client.ConnectAsync(hostName, portnumber, username, password);
         List<string> groups=new List<string>();
         
         //Act
         
-        string command = _client.SendCommand("List");
+        string command = await _client.SendCommandAsync("List");
         string expectedStart = "215";
         if (command.StartsWith(expectedStart))
         {
-            groups = _client.ReadMultiLineResponse();
+            groups =await  _client.ReadMultiLineResponse();
         }
         
         //Assert

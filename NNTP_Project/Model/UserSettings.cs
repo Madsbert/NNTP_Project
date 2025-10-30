@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using System.Collections.Generic;
+using Newtonsoft.Json;
 namespace NNTP_Project.Model;
 
 public class UserSettings
@@ -12,6 +13,9 @@ public class UserSettings
     public string Username { get; set; }
     [JsonProperty("password")]
     public string Password { get; set; }
-    
-    
+
+    [JsonProperty("favoriteGroups")] 
+    public List<string> FavoriteGroups { get; set; } = new List<string>();
+
+
 }
