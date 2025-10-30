@@ -72,6 +72,9 @@ public partial class LoginScreen : Window
         this.Close();
     }
 
+/// <summary>
+/// loads data from json and inserts it into the boxes on the login screen
+/// </summary>
     private void LoadLoginData()
     {
         try

@@ -2,6 +2,9 @@
 using Newtonsoft.Json;
 namespace NNTP_Project.Model;
 
+/// <summary>
+/// class to hold information
+/// </summary>
 public class UserSettings
 {
     
